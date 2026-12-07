@@ -3,187 +3,213 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import random
 
-# --- WYMAGANIA / REQUIREMENTS (utwórz plik requirements.txt z tą zawartością): ---
+# =========================================================================
+# WYMAGANIA / REQUIREMENTS (Utwórz plik 'requirements.txt' na GitHubie):
+#
 # streamlit
 # matplotlib
-# -------------------------------------------------------------------------
+# =========================================================================
 
 # Konfiguracja strony Streamlit
-st.set_page_config(page_title="Świąteczny Generator 🎅", layout="centered")
-st.title("Wesołych Świąt! 🎅")
-st.write("Dostosuj swoją świąteczną kartkę za pomocą panelu bocznego!")
+st.set_page_config(
+    page_title="Świąteczny Generator Kartek 🎅",
+    page_icon="🎄",
+    layout="centered"
+)
+
+st.title("🎄 Interaktywny Kreator Kartek Świątecznych 🎅")
+st.write("Spersonalizuj swoją kartkę świąteczną, pobierz ją lub podziel się ze znajomymi!")
 
 # Panel boczny (Sidebar) do kontroli parametrów
-st.sidebar.header("Ustawienia obrazka")
+st.sidebar.header("🎨 Kreator Kartki")
 
-# 1. Kolor skóry
-kolor_skory = st.sidebar.color_picker("Wybierz kolor skóry Mikołaja", "#ffdbac")
+# 1. Personalizacja tekstu
+napis_zyczenia = st.sidebar.text_input("Twoje życzenia na kartce", "Wesołych Świąt!")
+kolor_tekstu = st.sidebar.color_picker("Kolor tekstu życzeń", "#FFFFFF")
 
-# 2. Liczba prezentów
-liczba_prezentow = st.sidebar.slider("Liczba prezentów", min_value=1, max_value=8, value=4)
+# 2. Wybór koloru skóry Mikołaja
+kolor_skory = st.sidebar.color_picker("Kolor skóry Mikołaja", "#FFDBAC")
 
-# 3. Liczba płatków śniegu
-liczba_sniegu = st.sidebar.slider("Ilość śniegu", min_value=10, max_value=300, value=150)
+# 3. Liczba prezentów
+liczba_prezentow = st.sidebar.slider("Liczba prezentów pod choinką i w worku", min_value=1, max_value=8, value=5)
 
-# 4. Kolor tła
-kolor_tla = st.sidebar.color_picker("Kolor nieba (tła)", "#123456")
+# 4. Liczba płatków śniegu
+liczba_sniegu = st.sidebar.slider("Ilość prószącego śniegu", min_value=10, max_value=300, value=150)
 
-# Funkcja rysująca koło
+# 5. Wybór koloru świątecznego nieba
+kolor_tla = st.sidebar.color_picker("Kolor świątecznego nieba", "#0D1B2A")
+
+# Funkcje pomocnicze do rysowania kształtów
 def kolo(ax, x, y, r, kolor):
-    figura = patches.Circle((x, y), r, color=kolor)
+    figura = patches.Circle((x, y), r, color=kolor, zorder=3)
     ax.add_patch(figura)
 
-# Funkcja rysująca prostokąt
 def prostokat(ax, x, y, szer, wys, kolor):
-    figura = patches.Rectangle((x, y), szer, wys, color=kolor)
+    figura = patches.Rectangle((x, y), szer, wys, color=kolor, zorder=3)
+    ax.add_patch(figura)
+
+def gwiazda(ax, x, y, rozmiar, kolor):
+    # Rysowanie gwiazdy na szczycie choinki za pomocą wielokąta
+    points = [
+        (x, y + rozmiar),
+        (x + rozmiar*0.22, y + rozmiar*0.22),
+        (x + rozmiar*0.95, y + rozmiar*0.22),
+        (x + rozmiar*0.36, y - rozmiar*0.18),
+        (x + rozmiar*0.59, y - rozmiar*0.9),
+        (x, y - rozmiar*0.45),
+        (x - rozmiar*0.59, y - rozmiar*0.9),
+        (x - rozmiar*0.36, y - rozmiar*0.18),
+        (x - rozmiar*0.95, y + rozmiar*0.22),
+        (x - rozmiar*0.22, y + rozmiar*0.22)
+    ]
+    figura = patches.Polygon(points, color=kolor, zorder=5)
     ax.add_patch(figura)
 
 # Funkcja rysująca śnieg
 def snieg(ax, liczba):
-    # Używamy stałego seeda dla śniegu, aby płatki nie skakały przy każdej zmianie sliderów
-    random.seed(42)
-    for i in range(liczba):
+    random.seed(42)  # Stały seed, aby śnieg nie przemieszczał się chaotycznie przy zmianie parametrów
+    for _ in range(liczba):
         x = random.uniform(0, 10)
-        y = random.uniform(0, 10)
-        rozmiar = random.uniform(10, 50)
+        y = random.uniform(0.5, 10)
+        rozmiar = random.uniform(10, 60)
+        kolor = "white" if rozmiar > 30 else "#E0F2FE"
+        ax.scatter(x, y, s=rozmiar, color=kolor, alpha=0.8, edgecolors='none', zorder=2)
 
-        if rozmiar > 30:
-            kolor = "white"
-        else:
-            kolor = "lightblue"
-
-        ax.scatter(x, y, s=rozmiar, color=kolor)
-
-# Funkcja rysująca Mikołaja z parametrem koloru skóry
+# Funkcja rysująca Mikołaja
 def mikolaj(ax, skin_color):
-    # Czerwony strój
-    prostokat(ax, 3.5, 2, 3, 3, "red")
+    # Czerwony płaszcz
+    prostokat(ax, 3.5, 2, 3, 3, "#C1121F")
+    # Białe futerko na dole i wzdłuż płaszcza
+    prostokat(ax, 3.5, 2, 3, 0.4, "white")
+    prostokat(ax, 4.75, 2.4, 0.5, 2.6, "white")
 
-    # Pas
-    prostokat(ax, 3.5, 2.8, 3, 0.3, "black")
-    prostokat(ax, 4.8, 2.75, 0.5, 0.4, "gold")
+    # Pas z klamrą
+    prostokat(ax, 3.5, 2.8, 3, 0.4, "#111111")
+    prostokat(ax, 4.6, 2.7, 0.8, 0.6, "#FDF0D5")
+    prostokat(ax, 4.75, 2.85, 0.5, 0.3, "#111111")
 
-    # Głowa (użycie wybranego koloru skóry)
-    kolo(ax, 5, 5.8, 1, skin_color)
+    # Głowa
+    kolo(ax, 5, 5.8, 0.9, skin_color)
 
     # Broda
     broda = patches.Polygon(
-        [(4.1, 5.4), (5.9, 5.4),
-         (5.5, 4.1), (5, 3.8),
-         (4.5, 4.1)],
-        color="white"
+        [(4.1, 5.5), (5.9, 5.5), (5.5, 4.0), (5.0, 3.6), (4.5, 4.0)],
+        color="#F8F9FA",
+        zorder=4
     )
     ax.add_patch(broda)
 
+    # Rumieńce i twarz
+    kolo(ax, 4.5, 5.7, 0.15, "#F3A712")
+    kolo(ax, 5.5, 5.7, 0.15, "#F3A712")
     # Oczy
-    kolo(ax, 4.65, 6, 0.08, "black")
-    kolo(ax, 5.35, 6, 0.08, "black")
-
+    kolo(ax, 4.7, 5.9, 0.07, "black")
+    kolo(ax, 5.3, 5.9, 0.07, "black")
     # Nos
-    kolo(ax, 5, 5.7, 0.15, "red")
+    kolo(ax, 5, 5.7, 0.12, "#E63946")
 
-    # Czapka
+    # Czapka mikołajowa
     czapka = patches.Polygon(
-        [(4, 6.5), (6, 6.5), (5.3, 8)],
-        color="red"
+        [(3.9, 6.4), (6.1, 6.4), (5.3, 8.2)],
+        color="#C1121F",
+        zorder=4
     )
     ax.add_patch(czapka)
-
-    # Pompon i brzeg czapki
-    kolo(ax, 5.3, 8, 0.2, "white")
-    prostokat(ax, 4, 6.4, 2, 0.3, "white")
+    prostokat(ax, 3.9, 6.3, 2.2, 0.35, "white")
+    kolo(ax, 5.3, 8.2, 0.25, "white")
 
     # Ręce
-    prostokat(ax, 2.8, 3.5, 0.7, 0.3, "red")
-    prostokat(ax, 6.5, 3.5, 0.7, 0.3, "red")
+    prostokat(ax, 2.6, 3.5, 0.9, 0.4, "#C1121F")
+    prostokat(ax, 6.5, 3.5, 0.9, 0.4, "#C1121F")
+    kolo(ax, 2.6, 3.7, 0.25, "#222222")
+    kolo(ax, 7.4, 3.7, 0.25, "#222222")
 
-    # Rękawiczki
-    kolo(ax, 2.8, 3.65, 0.25, "black")
-    kolo(ax, 7.2, 3.65, 0.25, "black")
+    # Nogi i buty
+    prostokat(ax, 4.0, 0.8, 0.7, 1.2, "#111111")
+    prostokat(ax, 5.3, 0.8, 0.7, 1.2, "#111111")
+    prostokat(ax, 3.7, 0.6, 1.0, 0.35, "#222222")
+    prostokat(ax, 5.3, 0.6, 1.0, 0.35, "#222222")
 
-    # Nogi
-    prostokat(ax, 4, 1, 0.7, 1, "black")
-    prostokat(ax, 5.3, 1, 0.7, 1, "black")
-
-    # Buty
-    prostokat(ax, 3.8, 0.8, 1, 0.3, "black")
-    prostokat(ax, 5.2, 0.8, 1, 0.3, "black")
-
-# Funkcja rysująca worek prezentów
+# Funkcja rysująca prezenty
 def prezenty(ax, n_presents):
-    # Duży worek
-    worek = patches.Ellipse(
-        (8, 2.5), 2, 2.8,
-        color="saddlebrown"
-    )
+    # Worek Świętego Mikołaja
+    worek = patches.Ellipse((8.2, 2.2), 1.9, 2.4, color="#8B5A2B", zorder=3)
     ax.add_patch(worek)
+    kolo(ax, 8.2, 3.3, 0.25, "#D4AF37")
 
-    # Wiązanie worka
-    kolo(ax, 8, 4, 0.3, "gold")
-
-    # Kolorowe prezenty generowane na podstawie suwaka
-    kolory = ["green", "blue", "yellow", "purple", "orange", "magenta", "cyan", "pink"]
+    # Paleta świątecznych kolorów dla paczek
+    kolory = ["#2A9D8F", "#457B9D", "#E9C46A", "#8338EC", "#F77F00", "#D62828", "#00B4D8", "#9B5DE5"]
 
     for i in range(min(n_presents, len(kolory))):
         kolor = kolory[i]
-
-        # Przesunięcie i pozycjonowanie prezentów
+        # Układanie prezentów pod choinką i przy worku
         x_pos = 7.1 + (i % 4) * 0.45
-        y_pos = 1.5 - (i // 4) * 0.6
-        
-        prostokat(
-            ax, x_pos, y_pos,
-            0.4, 0.4, kolor
-        )
+        y_pos = 1.0 - (i // 4) * 0.5
 
-        if i % 2 == 0:
-            prostokat(
-                ax, x_pos + 0.15, y_pos,
-                0.1, 0.4, "gold"
-            )
+        # Pudełko
+        prostokat(ax, x_pos, y_pos, 0.4, 0.4, kolor)
+        # Wstążka pozioma i pionowa
+        prostokat(ax, x_pos + 0.17, y_pos, 0.06, 0.4, "#FDF0D5")
+        prostokat(ax, x_pos, y_pos + 0.17, 0.4, 0.06, "#FDF0D5")
 
-# Inicjalizacja wykresu matplotlib
-fig, ax = plt.subplots(figsize=(10, 8))
-
-# Ustawienia tła z wybranym kolorem
+# Inicjalizacja i generowanie rysunku
+fig, ax = plt.subplots(figsize=(10, 8.5))
 ax.set_facecolor(kolor_tla)
 fig.patch.set_facecolor(kolor_tla)
 
-# Generowanie stałych elementów
+# 1. Rysowanie śniegu
 snieg(ax, liczba_sniegu)
 
-# Choinka
-prostokat(ax, 0.8, 0.5, 0.3, 1, "brown")
-
-for i in range(3):
+# 2. Rysowanie choinki
+prostokat(ax, 0.9, 0.5, 0.35, 1.0, "#5C4033") # pień
+for i in range(4):
+    szerokosc_warstwy = 2.0 - i * 0.4
+    dolny_lewy_x = 1.1 - szerokosc_warstwy / 2
+    prawy_x = 1.1 + szerokosc_warstwy / 2
     trojkat = patches.Polygon(
-        [(0.2, 1.5 + i),
-         (1.7, 1.5 + i),
-         (0.95, 3 + i)],
-        color="green"
+        [(dolny_lewy_x, 1.2 + i * 1.1),
+         (prawy_x, 1.2 + i * 1.1),
+         (1.1, 2.6 + i * 1.1)],
+        color="#0F4C5C",
+        zorder=3
     )
     ax.add_patch(trojkat)
 
-# Bombki na choince (stały seed, aby bombki nie migotały przy każdej zmianie parametrów)
-random.seed(10)
-for i in range(10):
-    x = random.uniform(0.4, 1.5)
-    y = random.uniform(2, 4.2)
-    kolor = "red" if i % 2 == 0 else "gold"
-    kolo(ax, x, y, 0.08, kolor)
+# Gwiazda na choince
+gwiazda(ax, 1.1, 5.8, 0.35, "#FFD700")
 
-# Rysowanie postaci z dynamicznymi parametrami
+# Kolorowe bombki
+random.seed(99)
+for _ in range(12):
+    bx = random.uniform(0.3, 1.8)
+    by = random.uniform(1.4, 5.2)
+    b_kolor = random.choice(["#E63946", "#FFD700", "#3A86C8", "#FF007F"])
+    kolo(ax, bx, by, 0.09, b_kolor)
+
+# 3. Rysowanie Mikołaja i prezentów
 mikolaj(ax, kolor_skory)
 prezenty(ax, liczba_prezentow)
 
-# Śnieg na ziemi
-prostokat(ax, 0, 0, 10, 0.5, "white")
+# 4. Zimowa zaspa śnieżna (ziemia)
+prostokat(ax, 0, 0, 10, 0.6, "#F8F9FA")
 
-# Ustawienia osi
+# Dodanie spersonalizowanego napisu na niebie
+ax.text(
+    5.0, 9.1, napis_zyczenia,
+    fontsize=24,
+    fontweight='bold',
+    color=kolor_tekstu,
+    ha='center',
+    va='center',
+    zorder=5,
+    fontname='sans-serif'
+)
+
+# Formatowanie obszaru wykresu
 ax.set_xlim(0, 10)
 ax.set_ylim(0, 10)
 ax.set_aspect("equal")
 ax.axis("off")
 
-# Przekazanie wykresu do aplikacji Streamlit
+# Wyświetlenie obrazu w aplikacji Streamlit
 st.pyplot(fig)
